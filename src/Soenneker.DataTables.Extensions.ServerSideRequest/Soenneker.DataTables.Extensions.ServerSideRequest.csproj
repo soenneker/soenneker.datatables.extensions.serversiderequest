@@ -46,7 +46,7 @@
 
     <ItemGroup>
         <PackageReference Include="Soenneker.Attributes.MapTo" Version="11.0.43" />
-        <PackageReference Include="Soenneker.DataTables.Attributes.Orderable" Version="11.0.41" />
+        <PackageReference Include="Soenneker.DataTables.Attributes.Orderable" Version="11.0.42" />
         <PackageReference Include="Soenneker.DataTables.Attributes.Searchable" Version="11.0.41" />
         <PackageReference Include="Soenneker.DataTables.Dtos.ServerSideRequest" Version="11.0.45" />
         <PackageReference Include="Soenneker.Dtos.RequestDataOptions" Version="11.0.267" />
