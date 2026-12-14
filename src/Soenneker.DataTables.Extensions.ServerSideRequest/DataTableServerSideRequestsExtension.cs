@@ -35,49 +35,29 @@ public static class DataTableServerSideRequestsExtension
         };
 
         // ---------- Searchable fields ----------
-        if (options.Search != null && request.Columns is {Count: > 0})
+        if (request.Columns is { Count: > 0 } columns)
         {
             List<string>? searchFields = null;
-
-            for (var i = 0; i < request.Columns.Count; i++)
+            List<ExactMatchFilter>? filters = null;
+            foreach (DataTableColumnRequest col in columns)
             {
-                DataTableColumnRequest col = request.Columns[i];
-
                 if (!col.Searchable || col.Data.IsNullOrWhiteSpace())
                     continue;
 
-                if (!MapCache<T>.Searchable.Contains(col.Data))
+                string? term = EmptyToNull(col.Search?.Value);
+                if ((options.Search == null && term == null) || !MapCache<T>.Searchable.Contains(col.Data))
                     continue;
 
-                searchFields ??= new List<string>(4);
-                searchFields.Add(map[col.Data]);
+                string field = map[col.Data];
+                if (options.Search != null)
+                    (searchFields ??= new List<string>(4)).Add(field);
+
+                if (term != null)
+                    (filters ??= new List<ExactMatchFilter>(4)).Add(new ExactMatchFilter { Field = field, Value = term });
             }
 
-            options.SearchFields = searchFields;
-        }
-
-        if (request.Columns is { Count: > 0 })
-        {
-            List<ExactMatchFilter>? filters = null;
-
-            foreach (DataTableColumnRequest col in request.Columns)
-            {
-                string? term = EmptyToNull(col.Search?.Value);
-
-                if (term == null) 
-                    continue;   // nothing typed in this column box
-
-                if (!col.Searchable || col.Data.IsNullOrWhiteSpace() || !MapCache<T>.Searchable.Contains(col.Data))
-                    continue;   // column not whitelisted
-
-                filters ??= new List<ExactMatchFilter>(4);
-                filters.Add(new ExactMatchFilter
-                {
-                    Field = map[col.Data],  
-                    Value = term
-                });
-            }
-
+            if (options.Search != null)
+                options.SearchFields = searchFields;
             options.Filters = filters;
         }
 

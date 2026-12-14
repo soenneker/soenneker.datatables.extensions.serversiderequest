@@ -31,7 +31,7 @@ public static class MapCache<[DynamicallyAccessedMembers(DynamicallyAccessedMemb
         {
             PropertyInfo p = props[i];
 
-            if (p.GetCustomAttribute<JsonIgnoreAttribute>() is not null)
+            if (Attribute.IsDefined(p, typeof(JsonIgnoreAttribute), inherit: true))
                 continue;
 
             string external = p.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? p.Name;
@@ -49,10 +49,10 @@ public static class MapCache<[DynamicallyAccessedMembers(DynamicallyAccessedMemb
                 continue;
             }
 
-            if (p.GetCustomAttribute<DataTableSearchableAttribute>() is not null)
+            if (Attribute.IsDefined(p, typeof(DataTableSearchableAttribute), inherit: true))
                 Searchable.Add(external);
 
-            if (p.GetCustomAttribute<DataTableOrderableAttribute>() is not null)
+            if (Attribute.IsDefined(p, typeof(DataTableOrderableAttribute), inherit: true))
                 Orderable.Add(external);
         }
     }
