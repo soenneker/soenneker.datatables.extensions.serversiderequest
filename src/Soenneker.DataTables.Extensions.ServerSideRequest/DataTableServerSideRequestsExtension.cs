@@ -43,7 +43,7 @@ public static class DataTableServerSideRequestsExtension
             for (int i = 0; i < columns.Count; i++)
             {
                 DataTableColumnRequest col = columns[i];
-                if (!col.Searchable || col.Data.IsNullOrWhiteSpace())
+                if (!col.Searchable || (options.Search is null && col.Search is null) || col.Data.IsNullOrWhiteSpace())
                     continue;
 
                 string? term = EmptyToNull(col.Search?.Value);

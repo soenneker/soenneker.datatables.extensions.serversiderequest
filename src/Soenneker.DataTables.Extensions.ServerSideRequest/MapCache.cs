@@ -23,7 +23,7 @@ public static class MapCache<[DynamicallyAccessedMembers(DynamicallyAccessedMemb
         ExternalToInternal = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         Searchable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         Orderable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var ambiguous = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        HashSet<string>? ambiguous = null;
 
         PropertyInfo[] props = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
@@ -37,7 +37,7 @@ public static class MapCache<[DynamicallyAccessedMembers(DynamicallyAccessedMemb
             string external = p.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? p.Name;
             string internalPath = p.GetCustomAttribute<MapToAttribute>()?.Path ?? external;
 
-            if (ambiguous.Contains(external))
+            if (ambiguous?.Contains(external) == true)
                 continue;
 
             if (!ExternalToInternal.TryAdd(external, internalPath))
@@ -45,7 +45,7 @@ public static class MapCache<[DynamicallyAccessedMembers(DynamicallyAccessedMemb
                 ExternalToInternal.Remove(external);
                 Searchable.Remove(external);
                 Orderable.Remove(external);
-                ambiguous.Add(external);
+                (ambiguous ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(external);
                 continue;
             }
 

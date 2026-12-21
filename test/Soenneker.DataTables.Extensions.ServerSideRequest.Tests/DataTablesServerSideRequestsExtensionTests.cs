@@ -44,6 +44,25 @@ public sealed class DataTablesServerSideRequestsExtensionTests : UnitTest
         }
     }
 
+    [Test]
+    public void Column_search_and_sorting_are_independent_of_global_search()
+    {
+        var request = new DataTableServerSideRequest
+        {
+            Columns =
+            [
+                new() { Data = "name", Searchable = true, Orderable = true },
+                new() { Data = "name", Searchable = true, Search = new() { Value = "Ada" } }
+            ],
+            Order = [new() { Column = 0, Dir = "desc" }]
+        };
+
+        RequestDataOptions options = request.ToRequestDataOptions<Row>();
+        if (options.Filters is not [{ Field: "contact.name", Value: "Ada" }] ||
+            options.OrderBy is not [{ Field: "contact.name" }])
+            throw new InvalidOperationException("Column-specific operations were lost.");
+    }
+
     private sealed class Row
     {
         [JsonPropertyName("name")]
