@@ -39,18 +39,24 @@ public static class DataTableServerSideRequestsExtension
         {
             List<string>? searchFields = null;
             List<ExactMatchFilter>? filters = null;
-            foreach (DataTableColumnRequest col in columns)
+            var searchable = MapCache<T>.Searchable;
+            for (int i = 0; i < columns.Count; i++)
             {
+                DataTableColumnRequest col = columns[i];
                 if (!col.Searchable || col.Data.IsNullOrWhiteSpace())
                     continue;
 
                 string? term = EmptyToNull(col.Search?.Value);
-                if ((options.Search == null && term == null) || !MapCache<T>.Searchable.Contains(col.Data))
+                if ((options.Search == null && term == null) || !searchable.Contains(col.Data))
                     continue;
 
                 string field = map[col.Data];
                 if (options.Search != null)
-                    (searchFields ??= new List<string>(4)).Add(field);
+                {
+                    // Keep initial allocations bounded for sparse or untrusted requests.
+                    searchFields ??= columns.Count == 1 ? new List<string>(1) : new List<string>(Math.Min(columns.Count, 32));
+                    searchFields.Add(field);
+                }
 
                 if (term != null)
                     (filters ??= new List<ExactMatchFilter>(4)).Add(new ExactMatchFilter { Field = field, Value = term });
@@ -62,18 +68,18 @@ public static class DataTableServerSideRequestsExtension
         }
 
         // ---------- Sorting ----------
-        if (request is {Order: {Count: > 0}, Columns.Count: > 0})
+        if (request.Order is { Count: > 0 } orders && request.Columns is { Count: > 0 } sortColumns)
         {
             List<OrderByOption>? orderBy = null;
 
-            for (var i = 0; i < request.Order.Count; i++)
+            for (var i = 0; i < orders.Count; i++)
             {
-                DataTableOrderRequest ord = request.Order[i];
+                DataTableOrderRequest ord = orders[i];
 
-                if (ord.Column < 0 || ord.Column >= request.Columns.Count)
+                if ((uint)ord.Column >= (uint)sortColumns.Count)
                     continue;
 
-                DataTableColumnRequest col = request.Columns[ord.Column];
+                DataTableColumnRequest col = sortColumns[ord.Column];
 
                 if (!col.Orderable || col.Data.IsNullOrWhiteSpace())
                     continue;
@@ -86,7 +92,7 @@ public static class DataTableServerSideRequestsExtension
                 if (direction is null)
                     continue;
 
-                orderBy ??= new List<OrderByOption>(4);
+                orderBy ??= orders.Count == 1 ? new List<OrderByOption>(1) : new List<OrderByOption>(4);
                 orderBy.Add(new OrderByOption
                 {
                     Field = map[col.Data],
